@@ -4,10 +4,16 @@
 if [[ ! $(clang2py -V) ]]; then
   pushd .
   cd /tmp
-  sudo apt-get install -y --no-install-recommends clang
   pip install --upgrade pip setuptools
-  pip install clang==14.0.6
-  git clone https://github.com/geohot/ctypeslib.git
+  if [[ "$OSTYPE" == "darwin"* ]]; then
+    pip install clang==15.0.7
+  else
+    sudo apt-get install -y --no-install-recommends clang
+    pip install clang==14.0.6
+  fi
+  if [ ! -d "ctypeslib" ]; then
+    git clone https://github.com/geohot/ctypeslib.git
+  fi
   cd ctypeslib
   pip install --user .
   clang2py -V
@@ -220,6 +226,12 @@ generate_libc() {
   fixup $BASE/libc.py
 }
 
+generate_kgsl() {
+  clang2py extra/qcom_gpu_driver/msm_kgsl.h -o $BASE/msm_kgsl.py
+
+  fixup $BASE/msm_kgsl.py
+}
+
 if [ "$1" == "opencl" ]; then generate_opencl
 elif [ "$1" == "hip" ]; then generate_hip
 elif [ "$1" == "comgr" ]; then generate_comgr
@@ -231,6 +243,7 @@ elif [ "$1" == "nv" ]; then generate_nv
 elif [ "$1" == "amd" ]; then generate_amd
 elif [ "$1" == "io_uring" ]; then generate_io_uring
 elif [ "$1" == "libc" ]; then generate_libc
-elif [ "$1" == "all" ]; then generate_opencl; generate_hip; generate_comgr; generate_cuda; generate_nvrtc; generate_hsa; generate_kfd; generate_nv; generate_amd; generate_io_uring; generate_libc
+elif [ "$1" == "kgsl" ]; then generate_kgsl
+elif [ "$1" == "all" ]; then generate_opencl; generate_hip; generate_comgr; generate_cuda; generate_nvrtc; generate_hsa; generate_kfd; generate_nv; generate_amd; generate_io_uring; generate_libc; generate_kgsl
 else echo "usage: $0 <type>"
 fi
